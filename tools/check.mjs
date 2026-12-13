@@ -1,0 +1,6 @@
+import {readFileSync,existsSync,readdirSync} from 'node:fs';
+import path from 'node:path';
+const walk=d=>readdirSync(d,{withFileTypes:true}).flatMap(e=>e.isDirectory()&&!['.git','node_modules','artifacts'].includes(e.name)?walk(path.join(d,e.name)):e.isFile()?[path.join(d,e.name)]:[]);
+let errors=[];let links=0;
+for(const f of walk('.').filter(f=>f.endsWith('.html'))){const h=readFileSync(f,'utf8');for(const s of ['<title>','name="description"','rel="canonical"','<html lang="en"','<main id="main"','<h1'])if(!h.includes(s))errors.push(`${f}: missing ${s}`);if((h.match(/<h1\b/g)||[]).length!==1)errors.push(`${f}: h1 count`);for(const m of h.matchAll(/(?:href|src)="([^"?]+)(?:\?[^"]*)?"/g)){const u=m[1];if(u.startsWith('http')||u.startsWith('mailto:'))continue;const [p,hash]=u.split('#');let dest=p?path.join(process.cwd(),p):path.resolve(f);if(p.endsWith('/'))dest=path.join(dest,'index.html');if(!existsSync(dest)){errors.push(`${f}: missing ${u}`);continue;}if(hash&&!readFileSync(dest,'utf8').includes(`id="${hash}"`))errors.push(`${f}: missing anchor ${u}`);links++;}}
+if(errors.length){console.error(errors.join('\n'));process.exit(1)}console.log(`PASS: HTML metadata, single h1, ${links} local links/assets and anchors.`);
