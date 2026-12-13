@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://hmlwealth.github.io/sitemap.xml
